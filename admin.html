@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Saafly Admin — Users</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; background: #FFFFEB; color: #111; line-height: 1.5; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 30px; margin: 0 0 2px; }
+  h1 em { font-style: italic; }
+  .sub { color: #555; font-size: 14px; margin: 0 0 24px; }
+  .card { background: #fff; border: 1px solid #e5e0c8; border-radius: 12px; padding: 20px; }
+  .muted { color: #666; font-size: 14px; }
+  .btn { display: inline-block; border: 1px solid #111; background: #111; color: #fff; border-radius: 8px; padding: 10px 18px; font-size: 15px; cursor: pointer; }
+  .btn.ghost { background: #fff; color: #111; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  input[type="email"], input[type="password"], input[type="search"] { width: 100%; padding: 10px 12px; font-size: 15px; border: 1px solid #ccc; border-radius: 8px; background: #fff; margin: 6px 0; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .note { margin: 12px 0 0; font-size: 14px; }
+  .note.ok { color: #166534; }
+  .note.err { color: #b91c1c; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+  .toolbar input[type="search"] { flex: 1; min-width: 180px; margin: 0; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #666; padding: 8px 6px; border-bottom: 2px solid #111; }
+  td { padding: 10px 6px; border-bottom: 1px solid #eee; vertical-align: middle; }
+  td.email { word-break: break-all; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid #999; color: #333; background: #fff; }
+  .badge.pro { background: #111; border-color: #111; color: #fff; }
+  .badge.business { background: #8a6d1b; border-color: #8a6d1b; color: #fff; }
+  .planbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .planbtn { border: 1px solid #111; background: #fff; color: #111; border-radius: 7px; padding: 6px 10px; font-size: 13px; cursor: pointer; min-height: 34px; }
+  .planbtn.current { background: #111; color: #fff; cursor: default; }
+  .planbtn.armed { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+  .planbtn:disabled { opacity: .5; cursor: default; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Saafly <em>Admin</em></h1>
+  <p class="sub">Users &amp; plans — founder only.</p>
+
+  <!-- Signed out -->
+  <div id="view-signin" class="card hidden">
+    <p style="margin-top:0">Sign in with the founder's account to see all users and change anyone's plan.</p>
+    <button id="btn-google" class="btn">Sign in with Google</button>
+    <p class="muted" style="margin:18px 0 4px">Or sign in with email + password:</p>
+    <input id="in-email" type="email" placeholder="Email" autocomplete="email">
+    <input id="in-password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="btn-email" class="btn ghost">Sign in</button>
+    <p id="signin-note" class="note err"></p>
+  </div>
+
+  <!-- Signed in, not founder -->
+  <div id="view-forbidden" class="card hidden">
+    <p style="margin-top:0"><strong>Only the founder can use this page.</strong></p>
+    <p class="muted">You are signed in as <span id="forbidden-email"></span>, which is not the founder's account.</p>
+    <button id="btn-signout-1" class="btn ghost">Sign out</button>
+  </div>
+
+  <!-- Signed in, founder -->
+  <div id="view-admin" class="hidden">
+    <div class="row" style="margin-bottom:12px">
+      <span class="muted">Signed in as <strong id="admin-email"></strong></span>
+      <span class="spacer"></span>
+      <button id="btn-refresh" class="btn ghost">Refresh</button>
+      <button id="btn-signout-2" class="btn ghost">Sign out</button>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search by email…">
+        <span id="count" class="muted"></span>
+      </div>
+      <p id="list-note" class="note"></p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Email</th><th>Plan</th><th>Joined</th><th>Set plan</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="action-note" class="note"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Saafly Supabase project (same project the app uses). The anon key is
+  // publishable by design — it ships inside the Android app. It can only
+  // do what the app can do; plan changes go through the founder-only
+  // `admin` Edge Function, which checks the signed-in user server-side.
+  var SUPABASE_URL = "https://rquzxqykhvrvhjuvibjw.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxdXp4cXlraHZydmhqdXZpYmp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTQ1OTMsImV4cCI6MjExMTY5MDU5M30.mZ_wQhKokqcZ7Pn5eMBJp0D2xawnly2h8dUiKw5FtPM";
+  var ADMIN_FN_URL = SUPABASE_URL + "/functions/v1/admin";
+
+  var sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  var allUsers = [];
+  var armedBtn = null;
+  var armedTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function show(viewId) {
+    ["view-signin", "view-forbidden", "view-admin"].forEach(function (id) {
+      $(id).classList.toggle("hidden", id !== viewId);
+    });
+  }
+
+  function note(el, text, ok) {
+    el.textContent = text || "";
+    el.className = "note" + (text ? (ok ? " ok" : " err") : "");
+  }
+
+  async function callAdmin(body, token) {
+    var res = await fetch(ADMIN_FN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify(body)
+    });
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* non-JSON error */ }
+    return { status: res.status, data: data };
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function planLabel(plan) {
+    return plan === "pro" ? "Pro" : plan === "business" ? "Business" : "Free";
+  }
+
+  function disarm() {
+    if (armedBtn) {
+      armedBtn.classList.remove("armed");
+      armedBtn.textContent = armedBtn.dataset.label;
+      armedBtn = null;
+    }
+    if (armedTimer) { clearTimeout(armedTimer); armedTimer = null; }
+  }
+
+  function renderRows(filter) {
+    var tbody = $("tbody");
+    tbody.innerHTML = "";
+    var q = (filter || "").trim().toLowerCase();
+    var shown = allUsers.filter(function (u) {
+      return !q || (u.email || "").toLowerCase().indexOf(q) !== -1;
+    });
+    $("count").textContent = shown.length + " of " + allUsers.length + " users";
+    shown.forEach(function (u) {
+      var tr = document.createElement("tr");
+
+      var tdEmail = document.createElement("td");
+      tdEmail.className = "email";
+      tdEmail.textContent = u.email || "(no email)";
+      tr.appendChild(tdEmail);
+
+      var tdPlan = document.createElement("td");
+      var badge = document.createElement("span");
+      badge.className = "badge " + (u.plan === "pro" ? "pro" : u.plan === "business" ? "business" : "");
+      badge.textContent = planLabel(u.plan);
+      tdPlan.appendChild(badge);
+      tr.appendChild(tdPlan);
+
+      var tdJoined = document.createElement("td");
+      tdJoined.textContent = fmtDate(u.created_at);
+      tr.appendChild(tdJoined);
+
+      var tdBtns = document.createElement("td");
+      var wrap = document.createElement("div");
+      wrap.className = "planbtns";
+      ["pro", "business", "free"].forEach(function (plan) {
+        var b = document.createElement("button");
+        b.className = "planbtn" + (u.plan === plan ? " current" : "");
+        b.textContent = planLabel(plan);
+        b.dataset.label = planLabel(plan);
+        b.disabled = (u.plan === plan);
+        b.addEventListener("click", function () { onPlanClick(b, u, plan); });
+        wrap.appendChild(b);
+      });
+      tdBtns.appendChild(wrap);
+      tr.appendChild(tdBtns);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function onPlanClick(btn, user, plan) {
+    // One inline confirm step: first tap arms ("Tap again to confirm"),
+    // second tap actually changes the plan.
+    if (armedBtn !== btn) {
+      disarm();
+      armedBtn = btn;
+      btn.classList.add("armed");
+      btn.textContent = "Confirm " + planLabel(plan) + "?";
+      armedTimer = setTimeout(disarm, 5000);
+      return;
+    }
+    disarm();
+    btn.disabled = true;
+    note($("action-note"), "Updating " + user.email + "…", true);
+    try {
+      var session = (await sb.auth.getSession()).data.session;
+      if (!session) { await refreshAuth(); return; }
+      var r = await callAdmin({ action: "set_plan", user_id: user.id, plan: plan }, session.access_token);
+      if (r.status === 200 && r.data && r.data.plan) {
+        user.plan = r.data.plan;
+        renderRows($("search").value);
+        note($("action-note"), "✓ " + user.email + " is now " + planLabel(r.data.plan) + ".", true);
+      } else if (r.status === 404) {
+        note($("action-note"), "No profile found for " + user.email + " — plan not changed.", false);
+      } else {
+        note($("action-note"), "Could not update the plan (" + (r.data && r.data.error ? r.data.error.message : "error " + r.status) + ").", false);
+      }
+    } catch (e) {
+      note($("action-note"), "Network error — please try again.", false);
+    }
+    btn.disabled = false;
+  }
+
+  async function loadUsers(session) {
+    note($("list-note"), "Loading users…", true);
+    try {
+      var r = await callAdmin({ action: "list" }, session.access_token);
+      if (r.status === 200 && r.data && Array.isArray(r.data.users)) {
+        allUsers = r.data.users;
+        renderRows($("search").value);
+        note($("list-note"), "", true);
+      } else if (r.status === 403) {
+        $("forbidden-email").textContent = session.user.email || "";
+        show("view-forbidden");
+      } else if (r.status === 404) {
+        note($("list-note"), "Admin function is not deployed yet — deploy it from the Supabase dashboard, then reload this page.", false);
+      } else {
+        note($("list-note"), "Could not load users (" + (r.data && r.data.error ? r.data.error.message : "error " + r.status) + ").", false);
+      }
+    } catch (e) {
+      note($("list-note"), "Network error — check your connection and reload.", false);
+    }
+  }
+
+  async function refreshAuth() {
+    var session = (await sb.auth.getSession()).data.session;
+    if (!session || !session.user) { show("view-signin"); return; }
+    $("admin-email").textContent = session.user.email || "";
+    show("view-admin");
+    await loadUsers(session);
+  }
+
+  $("btn-google").addEventListener("click", async function () {
+    note($("signin-note"), "");
+    var r = await sb.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/admin.html" }
+    });
+    if (r.error) note($("signin-note"), r.error.message, false);
+  });
+
+  $("btn-email").addEventListener("click", async function () {
+    note($("signin-note"), "");
+    var email = $("in-email").value.trim();
+    var password = $("in-password").value;
+    if (!email || !password) { note($("signin-note"), "Enter your email and password.", false); return; }
+    var r = await sb.auth.signInWithPassword({ email: email, password: password });
+    if (r.error) { note($("signin-note"), r.error.message, false); return; }
+    await refreshAuth();
+  });
+
+  async function signOut() {
+    await sb.auth.signOut();
+    allUsers = [];
+    show("view-signin");
+  }
+  $("btn-signout-1").addEventListener("click", signOut);
+  $("btn-signout-2").addEventListener("click", signOut);
+
+  $("btn-refresh").addEventListener("click", refreshAuth);
+  $("search").addEventListener("input", function () { renderRows($("search").value); });
+
+  refreshAuth();
+})();
+</script>
+</body>
+</html>

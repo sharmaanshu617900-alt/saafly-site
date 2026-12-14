@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome to Saafly Premium</title><style>
+:root{--cream:#FFF9EC;--ink:#16130E;--indigo:#2A1A6E;--lime:#C6FF4D}*{box-sizing:border-box}
+body{margin:0;background:var(--indigo);color:#fff;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+.card{max-width:720px;text-align:center}.tick{width:96px;height:96px;margin:auto;background:var(--lime);color:var(--ink);border-radius:50%;display:grid;place-items:center;font-size:52px;font-weight:900}
+h1{font-family:Georgia,serif;font-size:clamp(44px,8vw,80px);line-height:.95;margin:28px 0 16px}p{font-size:20px;line-height:1.6;color:#e8e2ff}
+a{display:inline-block;margin:14px 8px;background:var(--lime);color:var(--ink);padding:16px 28px;border-radius:999px;font-weight:900;text-decoration:none}
+a.ghost{background:transparent;color:#fff;border:2px solid #fff}.small{font-size:15px}
+</style></head><body><main class="card"><div class="tick">✓</div>
+<h1>Welcome to<br>Saafly <span id="plan">Premium</span>.</h1>
+<p>Your premium is activating on your Saafly account. Open Saafly on Windows or Android, sign in with the same email, and just type — messy is fine. Saafly will send it perfectly.</p>
+<a href="/">Download Saafly for Windows</a><a class="ghost" href="/premium.html">View plans</a>
+<p class="small">If premium does not show within a few minutes, close and reopen Saafly once. Still stuck? Contact us from the email on our Privacy page with your payment email.</p>
+</main><script>const p=new URLSearchParams(location.search).get('plan');if(p)document.getElementById('plan').textContent=p==='business'?'Business':'Pro';</script>
+</body></html>

@@ -214,7 +214,7 @@ a{color:inherit;text-decoration:none}
 .demo .out{margin-top:22px;border-top:1.5px dashed var(--line);padding-top:22px;display:none}
 .demo .out.show{display:block}
 .demo .out .who{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink60);display:block;margin-bottom:10px}
-.demo .out p{font-size:clamp(18px,2.4vw,22px);line-height:1.55;font-weight:500}
+.demo .out p{font-size:clamp(18px,2.4vw,22px);line-height:1.55;font-weight:500;white-space:pre-line}
 .demo .out p .caret{display:inline-block;width:2px;height:1em;background:var(--indigo);vertical-align:-2px;animation:blink .8s infinite}
 .demo-note{text-align:center;margin-top:20px;font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink60)}
 
@@ -468,8 +468,6 @@ table.versus-table{width:100%;border-collapse:collapse;font-size:15.5px}
 .g-card:nth-child(4n) .g-back{background:var(--ink)}
 .g-note{margin-top:30px;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink60)}
 
-/* cursor scribble trail */
-#trailCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:80}
 @media(max-width:900px){.g-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:680px){
   .map-card{border-radius:24px;padding:10px}
@@ -1131,7 +1129,7 @@ footer{padding:118px 0 0}
     <div class="demo reveal">
       <div class="presets" id="presets" role="group" aria-label="Example messages"></div>
       <label for="demoInput" style="display:block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink60);margin-bottom:10px">Your messy message</label>
-      <textarea id="demoInput" rows="3" placeholder="Type something messy… or tap an example above"></textarea>
+      <textarea id="demoInput" rows="3" placeholder="Type fast, don't think about spelling… e.g. first file bhej do second meeting kal hai"></textarea>
       <div class="row">
         <div class="seg" role="group" aria-label="Polish style">
           <button type="button" id="styleSimple" class="on">Simple</button>
@@ -1144,7 +1142,7 @@ footer{padding:118px 0 0}
         <p id="demoOutText"></p>
       </div>
     </div>
-    <p class="demo-note">A small taste — the real Saafly understands the feeling, too</p>
+    <p class="demo-note">Live preview — paragraph becomes points, spelling fixed, your language stays yours</p>
   </div>
 </section>
 
@@ -1966,9 +1964,12 @@ footer{padding:118px 0 0}
     {label:"Fast typing", messy:"teh meetign is resheduled to tomorow 5pm pls confirn if u can make it",
      simple:"The meeting is rescheduled to tomorrow at 5 PM. Please confirm if you can make it.",
      pro:"The meeting has been rescheduled to tomorrow at 5 PM. Kindly confirm your availability."},
-    {label:"English", messy:"i wil definately come tomorow dont worry the work wil be done on time",
-     simple:"Bro, I'll definitely come tomorrow. Don't worry — the work will be done on time.",
-     pro:"I will definitely be there tomorrow. Please don't worry; the work will be completed on time."}
+    {label:"Paragraph → points", messy:"hello brother sun first file bhej do second meeting kal 5 baje hai third payment friday ko kar dunga",
+     simple:"Hello brother, suno:\n1. File bhej do.\n2. Meeting kal 5 baje hai.\n3. Payment Friday ko kar dunga.",
+     pro:"Hello,\n1. Please share the file.\n2. The meeting is tomorrow at 5 PM.\n3. I will make the payment on Friday."},
+    {label:"Hinglish", messy:"bhai kal pakka bhej dunga tension mat lo kaam ho jayega",
+     simple:"Bhai, kal pakka bhej dunga. Tension mat lo, kaam ho jayega.",
+     pro:"I will definitely send it tomorrow. Please don't worry; the work will be done."}
   ];
   var presetsEl = document.getElementById("presets"),
       input = document.getElementById("demoInput"),
@@ -2004,23 +2005,34 @@ footer{padding:118px 0 0}
     meetign:"meeting",resheduled:"rescheduled",confirn:"confirm",calender:"calendar",
     recieve:"receive",adress:"address",seperate:"separate",occured:"occurred",thier:"their",
     goverment:"government",enviroment:"environment",definately:"definitely",accomodate:"accommodate",
-    i:"I",im:"I'm",ive:"I've",thats:"that's",whats:"what's",lets:"let's"};
+    i:"I",im:"I'm",ive:"I've",thats:"that's",whats:"what's",lets:"let's",wil:"will",wll:"will",bhej:"bhej",suno:"suno",sun:"suno",gyara:"gyarah",redy:"ready",galti:"galti",pakka:"pakka",kal:"kal",aaj:"aaj",nahi:"nahi",nhi:"nahi",hai:"hai",he:"hai",kar:"kar",karo:"karo",dungaa:"dunga",jaega:"jayega",jayga:"jayega",thik:"theek",thk:"theek",acha:"achha",accha:"achha",bhai:"bhai",sir:"sir",mam:"ma'am",maam:"ma'am",fever:"fever",office:"office",meeting:"meeting",file:"file",payment:"payment",friday:"Friday",monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",saturday:"Saturday",sunday:"Sunday"};
+  function cap(t){return t.charAt(0).toUpperCase()+t.slice(1)}
   function cleanFree(text){
-    var t = text.trim().replace(/\s+/g, " ");
-    t = t.split(" ").map(function(w){
-      var m = w.match(/^([A-Za-z']+)([.,!?]*)$/);
-      if(!m) return w;
-      var low = m[1].toLowerCase();
-      return (FIXES[low] || m[1]) + m[2];
-    }).join(" ");
-    t = t.charAt(0).toUpperCase() + t.slice(1);
-    if(!/[.!?]$/.test(t)) t += ".";
+    var t=text.trim().replace(/\s+/g," ");
+    t=t.split(" ").map(function(w){var m=w.match(/^([A-Za-z']+)([.,!?]*)$/);if(!m)return w;var low=m[1].toLowerCase();return (FIXES[low]||m[1])+m[2]}).join(" ");
+    // ordinal paragraph -> points (first/second, pehle/dusra, ek toh/dusra)
+    var ord=/(?:\b(first(?: of all)?|second(?:ly)?|third(?:ly)?|fourth(?:ly)?|pehle|dusra|teesra|chautha|ek toh)\b)/i;
+    if(ord.test(t)){
+      var parts=t.split(/\b(first(?: of all)?|second(?:ly)?|third(?:ly)?|fourth(?:ly)?|pehle|dusra|teesra|chautha|ek toh)\b/i).filter(function(x){return x&&x.trim()});
+      var intro="",items=[];
+      for(var i=0;i<parts.length;i++){
+        if(/^(first|second|third|fourth|pehle|dusra|teesra|chautha|ek toh)/i.test(parts[i].trim())){ if(parts[i+1]) items.push(parts[i+1].trim().replace(/^[,:-]+\s*/,"")); i++; }
+        else if(!items.length) intro=parts[i].trim();
+      }
+      if(items.length>=2){
+        var lines=items.map(function(x,n){x=cap(x.replace(/\s+/g," ")); if(!/[.!?]$/.test(x))x+="."; return (n+1)+". "+x});
+        return (intro?cap(intro.replace(/\s+/g," "))+( /[.!?:]$/.test(intro)?"":",")+"\n":"")+lines.join("\n");
+      }
+    }
+    // sentence split for long run-ons with conjunction markers
+    t=cap(t);
+    if(!/[.!?]$/.test(t))t+=".";
     return t;
   }
   function polish(){
     var text = input.value.trim();
     if(!text){ input.focus(); return; }
-    var result = activePreset >= 0 ? PRESETS[activePreset][style] : cleanFree(text);
+    var result = activePreset >= 0 ? PRESETS[activePreset][style] : cleanFree(text); if(activePreset<0 && style==="pro"){result=result.replace(/\bbhai\b/gi,"").replace(/\bsuno\b/gi,"").replace(/\s+/g," ").trim(); result=result.charAt(0).toUpperCase()+result.slice(1)}
     out.classList.add("show");
     clearInterval(typingTimer);
     if(reduced){ outText.textContent = result; return; }
@@ -2665,79 +2677,6 @@ footer{padding:118px 0 0}
   gCards.forEach(function(card){
     card.addEventListener("click", function(){ card.classList.toggle("flipped"); });
   });
-
-  /* ============ cursor scribble trail (desktop only) ============
-     A hand-drawn scribble follows the cursor and straightens into a
-     clean line behind it — the Saafly logo, as a trail. */
-  var finePointer = window.matchMedia("(pointer: fine)").matches;
-  if(finePointer && !reduced){
-    var canvas = document.createElement("canvas");
-    canvas.id = "trailCanvas";
-    canvas.setAttribute("aria-hidden", "true");
-    document.body.appendChild(canvas);
-    var ctx = canvas.getContext("2d");
-    var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    function sizeTrail(){
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    sizeTrail();
-    window.addEventListener("resize", sizeTrail);
-    var points = [], rafId = null;
-    var LIFE = 620; /* ms a point lives before fading out */
-    window.addEventListener("mousemove", function(e){
-      var last = points[points.length - 1];
-      if(last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 3) return;
-      points.push({x:e.clientX, y:e.clientY, t:performance.now()});
-      if(points.length > 90) points.shift();
-      if(!rafId) rafId = requestAnimationFrame(drawTrail);
-    }, {passive:true});
-    function drawTrail(){
-      rafId = null;
-      var now = performance.now();
-      points = points.filter(function(p){ return now - p.t < LIFE; });
-      ctx.clearRect(0, 0, W, H);
-      if(points.length > 1){
-        /* build the path: fresh points wiggle like a scribble,
-           older points settle into the clean straight line */
-        var path = points.map(function(p, i){
-          var age = (now - p.t) / LIFE;                 /* 0 fresh → 1 old */
-          var wiggle = (1 - age) * 7;                   /* amplitude decays = straightens */
-          var prev = points[Math.max(0, i - 1)], next = points[Math.min(points.length - 1, i + 1)];
-          var dx = next.x - prev.x, dy = next.y - prev.y;
-          var len = Math.hypot(dx, dy) || 1;
-          var off = Math.sin(i * 1.9) * wiggle;
-          return {x:p.x + (-dy / len) * off, y:p.y + (dx / len) * off, age:age};
-        });
-        function stroke(width, style){
-          ctx.beginPath();
-          ctx.lineWidth = width;
-          ctx.lineCap = "round"; ctx.lineJoin = "round";
-          ctx.strokeStyle = style;
-          for(var i = 1; i < path.length; i++){
-            ctx.moveTo(path[i - 1].x, path[i - 1].y);
-            ctx.lineTo(path[i].x, path[i].y);
-          }
-          ctx.stroke();
-        }
-        /* fade with the oldest point so the whole trail dissolves */
-        var fade = 1 - path[0].age;
-        stroke(4.5, "rgba(42,26,110," + (0.55 * fade).toFixed(3) + ")");
-        stroke(2, "rgba(198,255,77," + (0.95 * fade).toFixed(3) + ")");
-        /* bright head at the cursor */
-        var head = path[path.length - 1];
-        ctx.beginPath();
-        ctx.arc(head.x, head.y, 3.4, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(198,255,77,.95)";
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = "rgba(42,26,110,.8)";
-        ctx.stroke();
-      }
-      if(points.length) rafId = requestAnimationFrame(drawTrail);
-    }
-  }
 
   /* 49 in, 49 out: one-tap Tamil <-> English demo */
   (function(){

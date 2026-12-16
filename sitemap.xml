@@ -3,4 +3,5 @@
   <url><loc>https://www.saaflyapp.online/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
   <url><loc>https://www.saaflyapp.online/privacy-policy.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://www.saaflyapp.online/delete-account.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://www.saaflyapp.online/premium.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

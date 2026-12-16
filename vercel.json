@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "base64 -d Saafly-Windows-setup.exe.b64 > Saafly-Windows-setup.exe",
+  "buildCommand": "base64 -d Saafly-Windows-setup.exe.b64 > Saafly-Windows-setup.exe && base64 -d saafly-logo.png.b64 > saafly-logo.png",
   "outputDirectory": "."
 }

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — Saafly</title>
+<meta name="theme-color" content="#2A1A6E">
+<link rel="icon" href="/saafly-logo.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(1100px 700px at 50% -10%, #4b2fb8 0%, #2A1A6E 55%, #170d42 100%);
+    color: #fff; padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 400px; text-align: center;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 28px; padding: 44px 36px 36px;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .logo { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 14px 34px rgba(0,0,0,.4); }
+  h1 { font-size: 28px; letter-spacing: -.02em; margin: 22px 0 8px; }
+  p.sub { color: rgba(255,255,255,.75); font-size: 15px; line-height: 1.5; margin-bottom: 30px; }
+  #gbtn { display: flex; justify-content: center; min-height: 44px; }
+  .status { margin-top: 20px; font-size: 14px; color: rgba(255,255,255,.8); min-height: 20px; }
+  .fallback { margin-top: 26px; font-size: 13px; }
+  .fallback a { color: rgba(255,255,255,.65); }
+  .foot { margin-top: 30px; font-size: 12px; color: rgba(255,255,255,.45); }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="/saafly-logo.png" alt="Saafly">
+    <h1>Welcome to Saafly</h1>
+    <p class="sub">Type fast. Don't think about spelling.<br>Sign in to continue to the Saafly app.</p>
+    <div id="gbtn"></div>
+    <div class="status" id="status"></div>
+    <div class="fallback"><a href="#" id="fallback">Trouble signing in? Use the alternate sign-in</a></div>
+    <div class="foot">saaflyapp.online · Written with Saafly.</div>
+  </main>
+<script>
+  // Saafly Windows sign-in page.
+  // Google Identity Services runs on THIS domain, so Google's screen
+  // says Saafly / saaflyapp.online — never the backend project URL.
+  // The ID token is exchanged with the auth server for a session,
+  // which is handed back to the desktop app on its loopback listener.
+  var GOOGLE_CLIENT_ID = "716232968642-m8krhjidgqb43qk4ku7q4u9jefm0s3gc.apps.googleusercontent.com";
+  var AUTH_URL = "https://rquzxqykhvrvhjuvibjw.supabase.co/auth/v1";
+  var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJxdXp4cXlraHZydmhqdXZpYmp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTQ1OTMsImV4cCI6MjExMTY5MDU5M30.mZ_wQhKokqcZ7Pn5eMBJp0D2xawnly2h8dUiKw5FtPM";
+  var params = new URLSearchParams(location.search);
+  var redirectTo = params.get("redirect_to") || "";
+  var loginHint = params.get("login_hint") || "";
+  var statusEl = document.getElementById("status");
+
+  function isLoopback(u) {
+    try {
+      var url = new URL(u);
+      return url.protocol === "http:" &&
+        (url.hostname === "127.0.0.1" || url.hostname === "localhost");
+    } catch (e) { return false; }
+  }
+
+  function fail(msg) { statusEl.textContent = msg; }
+
+  async function onCredential(response) {
+    if (!response || !response.credential) { fail("Sign-in did not complete. Please try again."); return; }
+    if (!isLoopback(redirectTo)) { fail("Open Saafly on your computer and tap Sign in with Google there."); return; }
+    statusEl.textContent = "Signing you in…";
+    try {
+      var r = await fetch(AUTH_URL + "/token?grant_type=id_token", {
+        method: "POST",
+        headers: { "apikey": ANON_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "google", id_token: response.credential })
+      });
+      var data = await r.json();
+      if (!r.ok || !data.access_token || !data.refresh_token) {
+        fail("Sign-in failed. Please try the alternate sign-in below.");
+        return;
+      }
+      var back = new URL(redirectTo);
+      back.searchParams.set("access_token", data.access_token);
+      back.searchParams.set("refresh_token", data.refresh_token);
+      if (data.user && data.user.id) back.searchParams.set("user_id", data.user.id);
+      if (data.user && data.user.email) back.searchParams.set("email", data.user.email);
+      statusEl.textContent = "Signed in — returning to Saafly…";
+      location.href = back.toString();
+    } catch (e) {
+      fail("Network problem. Please try again.");
+    }
+  }
+
+  function initGoogle() {
+    if (!window.google || !google.accounts) { setTimeout(initGoogle, 150); return; }
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: onCredential,
+      login_hint: loginHint || undefined,
+      ux_mode: "popup"
+    });
+    google.accounts.id.renderButton(document.getElementById("gbtn"), {
+      type: "standard", theme: "filled_blue", size: "large",
+      text: "continue_with", shape: "pill", width: 300
+    });
+  }
+  initGoogle();
+
+  // Alternate path: the previous browser OAuth flow. Kept so sign-in
+  // can never break while the new page settles in.
+  document.getElementById("fallback").addEventListener("click", function (e) {
+    e.preventDefault();
+    if (!isLoopback(redirectTo)) { fail("Open Saafly on your computer and tap Sign in with Google there."); return; }
+    var u = AUTH_URL + "/authorize?provider=google&redirect_to=" +
+      encodeURIComponent(redirectTo) +
+      (params.get("code_challenge")
+        ? "&code_challenge=" + encodeURIComponent(params.get("code_challenge")) +
+          "&code_challenge_method=S256"
+        : "") +
+      (loginHint ? "&login_hint=" + encodeURIComponent(loginHint) : "");
+    location.href = u;
+  });
+</script>
+</body>
+</html>

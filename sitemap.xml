@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.saaflyapp.online/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://www.saaflyapp.online/pricing.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.saaflyapp.online/features.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.saaflyapp.online/download.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.saaflyapp.online/voice-typing.html</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://www.saaflyapp.online/hindi-voice-typing.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.saaflyapp.online/wispr-flow-alternative.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.saaflyapp.online/grammarly-alternative.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.saaflyapp.online/faq.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.saaflyapp.online/blog-hinglish-typing.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.saaflyapp.online/blog-voice-to-email.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.saaflyapp.online/privacy-policy.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://www.saaflyapp.online/delete-account.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://www.saaflyapp.online/premium.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

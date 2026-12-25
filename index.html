@@ -2091,7 +2091,12 @@ footer{padding:118px 0 0}
 
 <!-- Christmas sajawat 25 Dec 2026: sirf sajawat, design/copy/daam same -->
 <style>
-.xmas-banner{position:relative;z-index:60;text-align:center;background:#14532d;color:#fff9ec;font:600 13px/1.4 system-ui;padding:7px 12px;letter-spacing:.02em}
+.xmas-banner{position:fixed;top:0;left:0;right:0;z-index:61;text-align:center;background:#14532d;color:#fff9ec;font:600 13px/1.4 system-ui;padding:7px 12px;letter-spacing:.02em}
+body{padding-top:34px}
+.nav{top:48px}
+.nav.compact{top:44px}
+.mobile-menu{top:120px}
+body.nav-compact .mobile-menu{top:108px}
 .xmas-banner b{color:#c6ff4d}
 .brand{position:relative}
 .xmas-cap{position:absolute;left:-7px;top:-13px;width:30px;height:22px;transform:rotate(-16deg);pointer-events:none;z-index:2}
